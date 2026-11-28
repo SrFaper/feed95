@@ -8,6 +8,7 @@ import 'juego_form_screen.dart';
 import 'package:flutter/gestures.dart';
 import 'package:frontend/l10n/app_localizations.dart';
 import '../widgets/imagen_ajustada.dart';
+import '../widgets/imagen_flex.dart';
 
 class JuegoDetalleScreen extends StatefulWidget {
   final Juego juego;
@@ -376,8 +377,8 @@ class _JuegoDetalleScreenState extends State<JuegoDetalleScreen> {
                                     child: GestureDetector(
                                       onTap: () => Navigator.pop(context),
                                       child: InteractiveViewer(
-                                        child: Image.network(
-                                          url,
+                                        child: Image(
+                                          image: ImagenRed(url),
                                           fit: BoxFit.contain,
                                           errorBuilder: (_, _, _) =>
                                               const SizedBox(),
@@ -388,8 +389,8 @@ class _JuegoDetalleScreenState extends State<JuegoDetalleScreen> {
                                 ),
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(8),
-                                  child: Image.network(
-                                    url,
+                                  child: Image(
+                                    image: ImagenRed(url),
                                     height: 180,
                                     fit: BoxFit.cover,
                                     errorBuilder: (_, _, _) => const SizedBox(),

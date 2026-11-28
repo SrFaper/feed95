@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -11,6 +10,7 @@ import 'juego_form_screen.dart';
 import 'juego_detalle_screen.dart';
 import 'package:frontend/l10n/app_localizations.dart';
 import '../widgets/imagen_ajustada.dart';
+import '../widgets/imagen_flex.dart';
 import '../main.dart';
 
 /// Nivel de densidad del catálogo: cuántos juegos entran en pantalla y
@@ -88,19 +88,19 @@ class _JuegosScreenState extends State<JuegosScreen> {
     final local = j.imagenGridLocal?.isNotEmpty == true
         ? j.imagenGridLocal
         : (j.imagenLocal?.isNotEmpty == true ? j.imagenLocal : null);
-    if (local != null) return FileImage(File(local));
+    if (local != null) return ImagenArchivo(local);
     final url = j.imagenGrid.isNotEmpty
         ? j.imagenGrid
         : (j.imagen.isNotEmpty ? j.imagen : null);
-    if (url != null) return NetworkImage(url);
+    if (url != null) return ImagenRed(url);
     return null;
   }
 
   ImageProvider? _providerDetalle(Juego j) {
     final local = j.imagenLocal?.isNotEmpty == true ? j.imagenLocal : null;
-    if (local != null) return FileImage(File(local));
+    if (local != null) return ImagenArchivo(local);
     final url = j.imagen.isNotEmpty ? j.imagen : null;
-    if (url != null) return NetworkImage(url);
+    if (url != null) return ImagenRed(url);
     return null;
   }
 

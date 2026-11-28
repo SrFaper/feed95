@@ -638,7 +638,18 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get f95ConectarDescripcion =>
-      'Tus credenciales se usan solo para iniciar sesión. Las cookies se guardan localmente en tu dispositivo.';
+      'Inicia sesión en F95Zone desde un navegador integrado. Feed95 no ve ni guarda tu contraseña, solo las cookies de sesión, que quedan en tu dispositivo.';
+
+  @override
+  String get f95LoginAyuda =>
+      'Inicia sesión y marca \"Stay logged in\". La ventana se cerrará sola al detectar tu sesión.';
+
+  @override
+  String get f95LoginConfirmar => 'Ya inicié sesión';
+
+  @override
+  String get f95LoginNoDetectada =>
+      'Todavía no se detecta una sesión iniciada.';
 
   @override
   String get f95Usuario => 'Usuario de F95Zone';

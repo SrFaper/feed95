@@ -1,6 +1,6 @@
-import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'imagen_flex.dart';
 
 /// Modo de interpretación de los 4 valores de recorte almacenados en BD.
 ///
@@ -130,10 +130,10 @@ class _ImagenAjustadaState extends State<ImagenAjustada> {
 
   ImageProvider? get _provider {
     if (widget.local != null && widget.local!.isNotEmpty) {
-      return FileImage(File(widget.local!));
+      return ImagenArchivo(widget.local!);
     }
     if (widget.url != null && widget.url!.isNotEmpty) {
-      return NetworkImage(widget.url!);
+      return ImagenRed(widget.url!);
     }
     return null;
   }

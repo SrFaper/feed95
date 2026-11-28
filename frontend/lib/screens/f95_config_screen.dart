@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/f95_service.dart';
+import 'f95_login_webview_screen.dart';
 import 'package:frontend/l10n/app_localizations.dart';
 
 class F95ConfigScreen extends StatefulWidget {
@@ -10,9 +11,6 @@ class F95ConfigScreen extends StatefulWidget {
 }
 
 class _F95ConfigScreenState extends State<F95ConfigScreen> {
-  final usuarioController = TextEditingController();
-  final passwordController = TextEditingController();
-  bool cargando = false;
   bool tieneSesion = false;
 
   @override
@@ -21,36 +19,22 @@ class _F95ConfigScreenState extends State<F95ConfigScreen> {
     _verificar();
   }
 
+  Future<void> _abrirLogin() async {
+    final ok = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => const F95LoginWebViewScreen()),
+    );
+    if (ok != true || !mounted) return;
+    await _verificar();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context)!.f95SesionOk)),
+    );
+  }
+
   Future<void> _verificar() async {
     final tiene = await F95Service.tieneSesion();
     setState(() => tieneSesion = tiene);
-  }
-
-  Future<void> _login() async {
-    final l10n = AppLocalizations.of(context)!;
-    if (usuarioController.text.isEmpty || passwordController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.f95CamposObligatorios)),
-      );
-      return;
-    }
-    setState(() => cargando = true);
-    final ok = await F95Service.login(
-      usuario: usuarioController.text,
-      password: passwordController.text,
-    );
-    setState(() => cargando = false);
-    if (!mounted) return;
-    if (ok) {
-      setState(() => tieneSesion = true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.f95SesionOk)),
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.f95ErrorSesion)),
-      );
-    }
   }
 
   Future<void> _cerrarSesion() async {
@@ -58,9 +42,9 @@ class _F95ConfigScreenState extends State<F95ConfigScreen> {
     await F95Service.cerrarSesion();
     if (!mounted) return;
     setState(() => tieneSesion = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l10n.f95SesionCerrada)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l10n.f95SesionCerrada)));
   }
 
   @override
@@ -84,7 +68,9 @@ class _F95ConfigScreenState extends State<F95ConfigScreen> {
                   Text(
                     l10n.f95SesionActivaTitulo,
                     style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.bold),
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -105,7 +91,9 @@ class _F95ConfigScreenState extends State<F95ConfigScreen> {
                   Text(
                     l10n.f95ConectarTitulo,
                     style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.bold),
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -113,24 +101,12 @@ class _F95ConfigScreenState extends State<F95ConfigScreen> {
                     style: const TextStyle(color: Colors.grey),
                   ),
                   const SizedBox(height: 24),
-                  TextField(
-                    controller: usuarioController,
-                    decoration: InputDecoration(labelText: l10n.f95Usuario),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: passwordController,
-                    decoration: InputDecoration(labelText: l10n.f95Password),
-                    obscureText: true,
-                  ),
-                  const SizedBox(height: 24),
                   SizedBox(
                     width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: cargando ? null : _login,
-                      child: cargando
-                          ? const CircularProgressIndicator()
-                          : Text(l10n.f95IniciarSesion),
+                    child: ElevatedButton.icon(
+                      icon: const Icon(Icons.login),
+                      label: Text(l10n.f95IniciarSesion),
+                      onPressed: _abrirLogin,
                     ),
                   ),
                 ],

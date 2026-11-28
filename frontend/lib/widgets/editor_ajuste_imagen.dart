@@ -1,6 +1,6 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
+import 'imagen_flex.dart';
 export 'imagen_ajustada.dart' show ModoAjuste;
 import 'imagen_ajustada.dart' show ModoAjuste;
 
@@ -135,9 +135,9 @@ class _EditorAjusteImagenScreenState extends State<EditorAjusteImagenScreen> {
 
   ImageProvider get _imageProvider {
     if (widget.imagenLocal != null && widget.imagenLocal!.isNotEmpty) {
-      return FileImage(File(widget.imagenLocal!));
+      return ImagenArchivo(widget.imagenLocal!);
     }
-    return NetworkImage(widget.imagenUrl ?? '');
+    return ImagenRed(widget.imagenUrl ?? '');
   }
 
   void _resolveStream() {

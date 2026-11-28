@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import '../widgets/imagen_flex.dart';
 
 enum ModoGuardadoImagen { ninguno, original, comprimido }
 
@@ -127,9 +128,13 @@ class ImageCacheService {
 
       // Las animaciones nunca se comprimen, sin importar el modo elegido.
       if (animado || modo == ModoGuardadoImagen.original) {
-        final extension = rutaLocalExistente != null
-            ? p.extension(rutaLocalExistente)
-            : (urlRemota != null ? p.extension(Uri.parse(urlRemota).path) : '');
+        final extension = esAvif(bytes)
+            ? '.avif'
+            : (rutaLocalExistente != null
+                  ? p.extension(rutaLocalExistente)
+                  : (urlRemota != null
+                        ? p.extension(Uri.parse(urlRemota).path)
+                        : ''));
         final destino = File(
           p.join(
             dir.path,
@@ -141,7 +146,9 @@ class ImageCacheService {
       }
 
       // Modo comprimido + imagen estática → recodificar a JPEG.
-      final decoded = img.decodeImage(bytes);
+      // El paquete `image` no lee AVIF: lo pasamos antes a PNG.
+      final fuente = esAvif(bytes) ? await avifAPng(bytes) : bytes;
+      final decoded = img.decodeImage(fuente);
       if (decoded == null) {
         // No se pudo decodificar (formato raro) → fallback a copia tal cual.
         final destino = File(p.join(dir.path, '$nombreBase.img'));

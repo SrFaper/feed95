@@ -29,6 +29,9 @@ jobs:
         working-directory: frontend
         run: flutter config --enable-windows-desktop
 
+      - name: Instalar NuGet
+        uses: nuget/setup-nuget@v2
+
       - name: Build Windows
         working-directory: frontend
         run: flutter build windows --release

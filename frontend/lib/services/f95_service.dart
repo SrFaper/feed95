@@ -2,10 +2,11 @@ import 'dart:io';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:dio_cookie_manager/dio_cookie_manager.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_inappwebview/flutter_inappwebview.dart' as iaw;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flutter/foundation.dart';
 
 class F95Resultado {
   final int id;
@@ -41,6 +42,11 @@ class F95Detalle {
 
 class F95Service {
   static const _baseUrl = 'https://f95zone.to';
+  static const _prefSesion = 'f95_sesion_activa';
+  static const _prefUserAgent = 'f95_user_agent';
+  static const _uaPorDefecto =
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
+
   static Dio? _dio;
   static PersistCookieJar? _cookieJar;
 
@@ -51,6 +57,9 @@ class F95Service {
     final cookiePath = await _rutaCookies();
     await Directory(cookiePath).create(recursive: true);
 
+    final prefs = await SharedPreferences.getInstance();
+    final userAgent = prefs.getString(_prefUserAgent) ?? _uaPorDefecto;
+
     _cookieJar = PersistCookieJar(storage: FileStorage(cookiePath));
     _dio = Dio(
       BaseOptions(
@@ -60,8 +69,7 @@ class F95Service {
         receiveTimeout: const Duration(seconds: 15),
         connectTimeout: const Duration(seconds: 10),
         headers: {
-          'User-Agent':
-              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+          'User-Agent': userAgent,
           'Accept':
               'text/html,application/xhtml+xml,application/json,*/*;q=0.9',
           'Accept-Language': 'en-US,en;q=0.9',
@@ -93,146 +101,95 @@ class F95Service {
     } catch (_) {}
   }
 
-  // Verificar si hay sesión activa
+  /// Las URLs vienen escapadas en el HTML (&amp;). Las URLs firmadas de
+  /// attachments necesitan el & real.
+  static String _limpiarUrl(String url) => url.replaceAll('&amp;', '&');
+
+  // ── Sesión ────────────────────────────────────────────────
+
+  /// La sesión se considera activa si el login por WebView se completó.
+  /// Su validez real se comprueba al usarla (ver _sesionExpirada).
   static Future<bool> tieneSesion() async {
-    try {
-      await _getDio();
-
-      final cookies = await _cookieJar?.loadForRequest(
-        Uri.parse('https://f95zone.to'),
-      );
-
-      return cookies?.any((c) => c.name == 'xf_user') ?? false;
-    } catch (_) {
-      return false;
-    }
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_prefSesion) ?? false;
   }
 
-  static Future<bool> asegurarSesion() async {
-    await _getDio();
+  static Future<bool> asegurarSesion() => tieneSesion();
 
-    final cookies = await _cookieJar?.loadForRequest(
-      Uri.parse('https://f95zone.to'),
-    );
+  /// Detecta que XenForo nos trató como invitados.
+  static bool _sesionExpirada(String body) =>
+      body.contains('data-logged-in="false"');
 
-    final tieneCookie = cookies?.any((c) => c.name == 'xf_user') ?? false;
-
-    if (tieneCookie) {
-      return true;
-    }
-
-    return await loginGuardado();
-  }
-
-  // Login
-  static Future<bool> login({
-    required String usuario,
-    required String password,
+  /// Copia las cookies del WebView al CookieJar de Dio y guarda el
+  /// User-Agent del WebView (cf_clearance está atado a él).
+  static Future<bool> guardarSesionDesdeWebView({
+    required List<iaw.Cookie> cookies,
+    required String? userAgent,
   }) async {
     try {
-      final dio = await _getDio();
-
-      // Paso 1: obtener página de login y token CSRF
-      final loginPage = await dio.get(
-        '/login/',
-        options: Options(
-          headers: {
-            'Accept': 'text/html,application/xhtml+xml,*/*',
-            'sec-fetch-dest': 'document',
-            'sec-fetch-mode': 'navigate',
-            'sec-fetch-site': 'none',
-            'sec-fetch-user': '?1',
-            'upgrade-insecure-requests': '1',
-          },
-        ),
-      );
-
-      final pageBody = loginPage.data.toString();
-      final csrfMatch = RegExp(
-        r'name="_xfToken" value="([^"]+)"',
-      ).firstMatch(pageBody);
-      if (csrfMatch == null) return false;
-      final csrfToken = csrfMatch.group(1)!;
-
-      // Paso 2: enviar credenciales SIN seguir redirects
-      // para capturar las cookies de sesión del 303
-      final response = await dio.post(
-        '/login/login',
-        data:
-            'login=${Uri.encodeComponent(usuario)}'
-            '&password=${Uri.encodeComponent(password)}'
-            '&_xfToken=${Uri.encodeComponent(csrfToken)}'
-            '&_xfRedirect=${Uri.encodeComponent('https://f95zone.to/')}'
-            '&remember=1',
-        options: Options(
-          contentType: 'application/x-www-form-urlencoded',
-          followRedirects: false, // ← clave: no seguir el redirect
-          validateStatus: (status) => status != null && status < 500,
-          headers: {
-            'Referer': 'https://f95zone.to/login/',
-            'Origin': 'https://f95zone.to',
-            'sec-fetch-dest': 'document',
-            'sec-fetch-mode': 'navigate',
-            'sec-fetch-site': 'same-origin',
-            'sec-fetch-user': '?1',
-            'upgrade-insecure-requests': '1',
-          },
-        ),
-      );
-
-      debugPrint('LOGIN STATUS: ${response.statusCode}');
-      debugPrint('RESPONSE HEADERS: ${response.headers.map}');
-
-      final cookies = await _cookieJar?.loadForRequest(
-        Uri.parse('https://f95zone.to'),
-      );
-      debugPrint('COOKIES AFTER LOGIN: $cookies');
-
-      // Login exitoso si obtenemos 303 y la cookie xf_user
-      final tieneSessionCookie =
-          cookies?.any((c) => c.name == 'xf_user') ?? false;
-
-      final exitoso = tieneSessionCookie;
-
-      debugPrint('LOGIN LOGGED IN: $exitoso');
-      debugPrint('TIENE xf_user: $tieneSessionCookie');
-
-      if (exitoso) {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setBool('f95_sesion_activa', true);
-        await prefs.setString('f95_usuario', usuario);
-        await prefs.setString('f95_password', password);
+      final prefs = await SharedPreferences.getInstance();
+      if (userAgent != null && userAgent.isNotEmpty) {
+        await prefs.setString(_prefUserAgent, userAgent);
       }
 
-      return exitoso;
+      // Forzar que Dio se reconstruya con el User-Agent nuevo
+      _dio = null;
+      await _getDio();
+      await _cookieJar!.deleteAll();
+
+      final lista = <Cookie>[];
+      for (final c in cookies) {
+        try {
+          final cookie = Cookie(c.name, '${c.value}')
+            ..domain = (c.domain ?? 'f95zone.to').replaceFirst(
+              RegExp(r'^\.'),
+              '',
+            )
+            ..path = c.path ?? '/'
+            ..secure = c.isSecure ?? false
+            ..httpOnly = c.isHttpOnly ?? false;
+          final exp = c.expiresDate;
+          if (exp != null && exp > 0) {
+            // Si viene en segundos (~1.7e9) lo paso a milisegundos (~1.7e12)
+            final ms = exp < 100000000000 ? exp * 1000 : exp;
+            final fecha = DateTime.fromMillisecondsSinceEpoch(ms);
+            // Si quedara en el pasado, es un dato mal interpretado: se trata
+            // como cookie de sesión (sin expires) en vez de descartarla.
+            if (fecha.isAfter(DateTime.now())) cookie.expires = fecha;
+          }
+          lista.add(cookie);
+        } catch (e) {
+          debugPrint('F95 cookie descartada (${c.name}): $e');
+        }
+      }
+
+      if (lista.isEmpty) return false;
+      await _cookieJar!.saveFromResponse(Uri.parse(_baseUrl), lista);
+      await prefs.setBool(_prefSesion, true);
+      return true;
     } catch (e) {
-      debugPrint('LOGIN ERROR: $e');
+      debugPrint('F95 guardarSesionDesdeWebView error: $e');
       return false;
     }
-  }
-
-  // Login automático con credenciales guardadas
-  static Future<bool> loginGuardado() async {
-    final prefs = await SharedPreferences.getInstance();
-    final usuario = prefs.getString('f95_usuario');
-    final password = prefs.getString('f95_password');
-    if (usuario == null || password == null) return false;
-    final ok = await login(usuario: usuario, password: password);
-
-    if (!ok) {
-      await cerrarSesion();
-    }
-
-    return ok;
   }
 
   // Cerrar sesión
   static Future<void> cerrarSesion() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('f95_sesion_activa');
+    await prefs.remove(_prefSesion);
+    await prefs.remove(_prefUserAgent);
+    // Limpieza de versiones anteriores que guardaban la contraseña en claro
     await prefs.remove('f95_usuario');
     await prefs.remove('f95_password');
-    await _cookieJar?.deleteAll();
+
+    try {
+      await _getDio();
+      await _cookieJar?.deleteAll();
+    } catch (_) {}
+    try {
+      await iaw.CookieManager.instance().deleteAllCookies();
+    } catch (_) {}
+
     _dio = null;
     _cookieJar = null;
   }
@@ -256,6 +213,11 @@ class F95Service {
       );
 
       final body = response.data.toString();
+      if (_sesionExpirada(body)) {
+        await cerrarSesion();
+        return [];
+      }
+
       final resultados = <F95Resultado>[];
       final vistos = <int>{};
 
@@ -288,7 +250,7 @@ class F95Service {
             .join(' ');
 
         final portada = imageIndex < imageMatches.length
-            ? imageMatches[imageIndex].group(1) ?? ''
+            ? _limpiarUrl(imageMatches[imageIndex].group(1) ?? '')
             : '';
         imageIndex++;
 
@@ -298,7 +260,8 @@ class F95Service {
       }
 
       return resultados;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('F95 buscar error: $e');
       return [];
     }
   }
@@ -311,6 +274,10 @@ class F95Service {
       final dio = await _getDio();
       final response = await dio.get(url);
       final body = response.data.toString();
+      if (_sesionExpirada(body)) {
+        await cerrarSesion();
+        return null;
+      }
 
       // Título desde og:title
       final ogTitleMatch = RegExp(
@@ -319,24 +286,30 @@ class F95Service {
       String nombre = ogTitleMatch?.group(1)?.trim() ?? '';
       nombre = nombre.replaceAll(' | F95zone', '').trim();
 
-      // Extraer versión del título si existe, formato común: "Nombre del Juego [v1.2.3]"
-      final versionMatch = RegExp(
-        r'\[v([^\]]+)\]',
-        caseSensitive: false,
-      ).firstMatch(nombre);
-      final version = versionMatch?.group(1)?.trim() ?? '';
-      if (version.isNotEmpty) {
-        nombre = nombre
-            .replaceAll('[v$version]', '')
-            .replaceAll('[V$version]', '')
-            .trim();
-      }
-
-      // Limpiar prefijo de autor: "Autor - " al inicio, incluso con múltiples niveles "Autor1 - Autor2 - "
+      // Prefijo "VN - Ren'Py - " (uno o varios niveles)
       nombre = nombre.replaceAll(RegExp(r'^(?:[^-]+ - )+'), '').trim();
 
-      // Limpiar sufijo de tags: " [Tag1] [Tag2]" al final del título
-      nombre = nombre.replaceAll(RegExp(r'\s*\[[^\]]+\]\s*$'), '').trim();
+      // Grupos entre corchetes: [Ch.4 v0.4] [Simbaclaw]
+      // La versión es el primero que parece una versión; el nombre es todo
+      // lo que va antes del primer corchete.
+      String version = '';
+      final grupos = RegExp(
+        r'\[([^\]]+)\]',
+      ).allMatches(nombre).map((m) => m.group(1)!.trim());
+      for (final g in grupos) {
+        if (RegExp(
+          r'^(v\s?\d|ch\.?\s?\d|ep\.?\s?\d|chapter|episode|season|build|final|\d+(\.\d+)+)',
+          caseSensitive: false,
+        ).hasMatch(g)) {
+          version = g.replaceFirst(
+            RegExp(r'^v(?=\d)', caseSensitive: false),
+            '',
+          );
+          break;
+        }
+      }
+      final corte = nombre.indexOf('[');
+      if (corte > 0) nombre = nombre.substring(0, corte).trim();
 
       // Decodificar entidades HTML básicas
       nombre = nombre
@@ -377,8 +350,9 @@ class F95Service {
           portada = ogImage;
         }
       }
+      portada = _limpiarUrl(portada);
 
-      // Extraer imagenes adicionales desde el post usando regex, limitando a 8
+      // Imágenes adicionales: todas las de attachments en el primer post
       final primerPostMatch = RegExp(
         r'<article[^>]*class="[^"]*message-body[^"]*"[^>]*>(.*?)</article>',
         dotAll: true,
@@ -386,20 +360,12 @@ class F95Service {
 
       final primerPost = primerPostMatch?.group(1) ?? body;
 
-      // Screenshots — buscar todas las imágenes de attachments en el primer post
       final screenshotMatches = RegExp(
         r'(?:data-src|src)="(https://attachments\.f95zone\.to/[^"]+)"',
       ).allMatches(primerPost);
 
-      // Debug: imprimir portada y screenshots encontrados
-      debugPrint('PORTADA: $portada');
-
-      for (final match in screenshotMatches) {
-        debugPrint('SCREENSHOT: ${match.group(1)}');
-      }
-
       final urls = screenshotMatches
-          .map((m) => m.group(1) ?? '')
+          .map((m) => _limpiarUrl(m.group(1) ?? ''))
           .where((u) => u.isNotEmpty)
           .map((u) => u.replaceFirst('/thumb/', '/'))
           .where((u) => u != portada)
@@ -423,11 +389,12 @@ class F95Service {
 
       // Tags — sin límite
       final tagMatches = RegExp(
-        r'<a[^>]+class="tagItem"[^>]*>([^<]+)</a>',
+        r'<a[^>]+class="tagItem[^"]*"[^>]*>\s*([^<]+?)\s*</a>',
       ).allMatches(body);
       final generos = tagMatches
           .map((m) => m.group(1)?.trim() ?? '')
           .where((t) => t.isNotEmpty)
+          .toSet()
           .join(', ');
 
       return F95Detalle(
@@ -438,7 +405,8 @@ class F95Service {
         version: version,
         imagenesExtra: imagenesExtra,
       );
-    } catch (_) {
+    } catch (e) {
+      debugPrint('F95 detalle error: $e');
       return null;
     }
   }

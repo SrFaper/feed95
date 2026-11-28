@@ -306,7 +306,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get catalogoSinCategoria => '未分类';
 
   @override
-  String get catalogoTooltipDensidad => '卡片大小';
+  String get catalogoTooltipDensidad => '卡片视图';
 
   @override
   String get catalogoDensidadTitulo => '游戏库视图';
@@ -324,24 +324,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get catalogoDensidadLista => '列表';
 
   @override
-  String get catalogoOrdenTitulo => 'ORDEN TEMPORAL DE LAS TARJETAS';
+  String get catalogoOrdenTitulo => '卡片时间排序';
 
   @override
-  String get catalogoOrdenSubtitulo => 'No reemplaza tu orden manual guardado';
+  String get catalogoOrdenSubtitulo => '不会替换你已保存的手动排序';
 
   @override
-  String get catalogoOrdenSubtituloEnReorden =>
-      'Se aplicará al salir del modo reordenar';
+  String get catalogoOrdenSubtituloEnReorden => '退出排序模式后生效';
 
   @override
-  String get catalogoOrdenAlfabetico => 'Alfabético (A-Z)';
+  String get catalogoOrdenAlfabetico => '字母顺序 (A-Z)';
 
   @override
-  String get catalogoReordenarTitulo => 'REORDENAR MANUALMENTE';
+  String get catalogoReordenarTitulo => '手动排序';
 
   @override
-  String get catalogoReordenarSubtitulo =>
-      'Arrastra los juegos para fijar su posición';
+  String get catalogoReordenarSubtitulo => '拖动游戏以固定其位置';
 
   @override
   String get categoriaNuevaTitulo => '新建分类';
@@ -624,7 +622,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get f95ConectarTitulo => '连接到 F95Zone';
 
   @override
-  String get f95ConectarDescripcion => '你的凭据仅用于直接登录官方平台。Cookie 将保存在你本地设备中。';
+  String get f95ConectarDescripcion =>
+      '通过内置浏览器登录 F95Zone。Feed95 不会读取或保存你的密码，只会在本地设备上保存登录会话 Cookie。';
+
+  @override
+  String get f95LoginAyuda =>
+      '登录时请勾选“保持登录状态（Stay logged in）”。检测到已登录会话后，此窗口将自动关闭。';
+
+  @override
+  String get f95LoginConfirmar => '我已经登录';
+
+  @override
+  String get f95LoginNoDetectada => '暂未检测到有效的登录会话。';
 
   @override
   String get f95Usuario => 'F95Zone 用户名';

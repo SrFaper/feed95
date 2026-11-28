@@ -14,6 +14,7 @@ import '../services/image_cache_service.dart';
 import '../widgets/campo_con_original.dart';
 import '../widgets/imagen_con_original.dart';
 import '../widgets/editor_ajuste_imagen.dart';
+import '../widgets/imagen_flex.dart';
 import 'f95_config_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'igdb_config_screen.dart';
@@ -173,8 +174,8 @@ class _JuegoFormScreenState extends State<JuegoFormScreen> {
                 leading: url.isNotEmpty
                     ? ClipRRect(
                         borderRadius: BorderRadius.circular(4),
-                        child: Image.network(
-                          url,
+                        child: Image(
+                          image: ImagenRed(url), 
                           width: 40,
                           height: 56,
                           fit: BoxFit.cover,
@@ -1250,39 +1251,42 @@ class _JuegoFormScreenState extends State<JuegoFormScreen> {
               padding: EdgeInsets.symmetric(vertical: 8),
               child: LinearProgressIndicator(),
             ),
-          RadioGroup<ModoGuardadoImagen>(
-            groupValue: _modoGuardadoImagen,
-            onChanged: (v) => setState(() => _modoGuardadoImagen = v!),
-            child: Column(
-              children: [
-                RadioListTile<ModoGuardadoImagen>(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    l10n.juegoFormModoNinguno,
-                    style: const TextStyle(fontSize: 13),
+          Material(
+            type: MaterialType.transparency,
+            child: RadioGroup<ModoGuardadoImagen>(
+              groupValue: _modoGuardadoImagen,
+              onChanged: (v) => setState(() => _modoGuardadoImagen = v!),
+              child: Column(
+                children: [
+                  RadioListTile<ModoGuardadoImagen>(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      l10n.juegoFormModoNinguno,
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                    value: ModoGuardadoImagen.ninguno,
                   ),
-                  value: ModoGuardadoImagen.ninguno,
-                ),
-                RadioListTile<ModoGuardadoImagen>(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    l10n.juegoFormModoOriginal,
-                    style: const TextStyle(fontSize: 13),
+                  RadioListTile<ModoGuardadoImagen>(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      l10n.juegoFormModoOriginal,
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                    value: ModoGuardadoImagen.original,
                   ),
-                  value: ModoGuardadoImagen.original,
-                ),
-                RadioListTile<ModoGuardadoImagen>(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    l10n.juegoFormModoComprimido,
-                    style: const TextStyle(fontSize: 13),
+                  RadioListTile<ModoGuardadoImagen>(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      l10n.juegoFormModoComprimido,
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                    value: ModoGuardadoImagen.comprimido,
                   ),
-                  value: ModoGuardadoImagen.comprimido,
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],

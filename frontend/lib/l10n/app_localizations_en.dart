@@ -309,7 +309,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catalogoSinCategoria => 'No category';
 
   @override
-  String get catalogoTooltipDensidad => 'Card size';
+  String get catalogoTooltipDensidad => 'Card view';
 
   @override
   String get catalogoDensidadTitulo => 'CATALOG VIEW';
@@ -328,24 +328,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catalogoDensidadLista => 'List';
 
   @override
-  String get catalogoOrdenTitulo => 'ORDEN TEMPORAL DE LAS TARJETAS';
+  String get catalogoOrdenTitulo => 'CARD TIME ORDER';
 
   @override
-  String get catalogoOrdenSubtitulo => 'No reemplaza tu orden manual guardado';
+  String get catalogoOrdenSubtitulo =>
+      'Does not replace your saved manual order';
 
   @override
   String get catalogoOrdenSubtituloEnReorden =>
-      'Se aplicará al salir del modo reordenar';
+      'Will apply when you exit reorder mode';
 
   @override
-  String get catalogoOrdenAlfabetico => 'Alfabético (A-Z)';
+  String get catalogoOrdenAlfabetico => 'Alphabetical (A-Z)';
 
   @override
-  String get catalogoReordenarTitulo => 'REORDENAR MANUALMENTE';
+  String get catalogoReordenarTitulo => 'REORDER MANUALLY';
 
   @override
   String get catalogoReordenarSubtitulo =>
-      'Arrastra los juegos para fijar su posición';
+      'Drag the games to set their position';
 
   @override
   String get categoriaNuevaTitulo => 'New category';
@@ -632,7 +633,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get f95ConectarDescripcion =>
-      'Your credentials are only used to log in. Cookies are stored locally on your device.';
+      'Sign in to F95Zone using an embedded browser. Feed95 never sees or stores your password. Only session cookies are stored locally on your device.';
+
+  @override
+  String get f95LoginAyuda =>
+      'Sign in and check \"Stay logged in\". The window will close automatically once your session is detected.';
+
+  @override
+  String get f95LoginConfirmar => 'I\'ve already signed in';
+
+  @override
+  String get f95LoginNoDetectada => 'No active session has been detected yet.';
 
   @override
   String get f95Usuario => 'F95Zone username';

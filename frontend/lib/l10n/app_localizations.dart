@@ -1279,8 +1279,26 @@ abstract class AppLocalizations {
   /// No description provided for @f95ConectarDescripcion.
   ///
   /// In es, this message translates to:
-  /// **'Tus credenciales se usan solo para iniciar sesión. Las cookies se guardan localmente en tu dispositivo.'**
+  /// **'Inicia sesión en F95Zone desde un navegador integrado. Feed95 no ve ni guarda tu contraseña, solo las cookies de sesión, que quedan en tu dispositivo.'**
   String get f95ConectarDescripcion;
+
+  /// No description provided for @f95LoginAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Inicia sesión y marca \"Stay logged in\". La ventana se cerrará sola al detectar tu sesión.'**
+  String get f95LoginAyuda;
+
+  /// No description provided for @f95LoginConfirmar.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya inicié sesión'**
+  String get f95LoginConfirmar;
+
+  /// No description provided for @f95LoginNoDetectada.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no se detecta una sesión iniciada.'**
+  String get f95LoginNoDetectada;
 
   /// No description provided for @f95Usuario.
   ///
