@@ -19,6 +19,7 @@ import 'f95_config_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'igdb_config_screen.dart';
 import 'package:frontend/l10n/app_localizations.dart';
+
 //import '../widgets/imagen_ajustada.dart';
 
 class JuegoFormScreen extends StatefulWidget {
@@ -175,7 +176,7 @@ class _JuegoFormScreenState extends State<JuegoFormScreen> {
                     ? ClipRRect(
                         borderRadius: BorderRadius.circular(4),
                         child: Image(
-                          image: ImagenRed(url), 
+                          image: ImagenRed(url),
                           width: 40,
                           height: 56,
                           fit: BoxFit.cover,
@@ -215,6 +216,7 @@ class _JuegoFormScreenState extends State<JuegoFormScreen> {
     String imagenesExtra = '',
   }) {
     setState(() {
+      nombreCtrl.clear();
       _nombreOrig = nombre;
       _descripcionOrig = descripcion;
       _imagenOrig = portada;
@@ -641,6 +643,11 @@ class _JuegoFormScreenState extends State<JuegoFormScreen> {
       imagenDetalleLocal: rutaDetalle,
       imagenDetalleEsOverride: detalleEsOverride,
     );
+
+    // Si la ruta es la misma que antes, Flutter conservaría la imagen vieja
+    final cache = PaintingBinding.instance.imageCache;
+    if (rutaGrid != null) cache.evict(ImagenArchivo(rutaGrid));
+    if (rutaDetalle != null) cache.evict(ImagenArchivo(rutaDetalle));
 
     if (!mounted) return;
     setState(() => _guardandoCache = false);

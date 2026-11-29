@@ -461,6 +461,20 @@ class ApiService {
     }).toList();
   }
 
+  /// Carga un solo juego por id, sin importar en qué catálogo esté.
+  static Future<Juego?> obtenerJuegoPorId(int id) async {
+    final database = await db;
+    final rows = await database.query(
+      'juegos',
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final cats = await obtenerCategoriasDeJuego(id);
+    return Juego.fromJson(rows.first, categorias: cats);
+  }
+
   static Future<Map<String, dynamic>> crearJuego({
     String nombreOrig = '',
     String? nombreOverride,

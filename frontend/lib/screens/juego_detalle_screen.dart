@@ -164,16 +164,14 @@ class _JuegoDetalleScreenState extends State<JuegoDetalleScreen> {
                       ),
                     ),
                   );
-                  final juegos = await ApiService.obtenerJuegos(
-                    widget.usuario.id,
-                  );
-                  final actualizado = juegos
-                      .where((j) => j.id == juego.id)
-                      .toList();
-                  if (actualizado.isNotEmpty && mounted) {
-                    setState(() => juego = actualizado.first);
-                  }
-                },
+                  final actualizado = await ApiService.obtenerJuegoPorId(
+                    juego.id,
+                  ); // <- NUEVO
+                  if (actualizado != null && mounted) {
+                    // <- NUEVO
+                    setState(() => juego = actualizado); // <- NUEVO
+                  } // <- NUEVO
+                }, // <- ya existe
               ),
               IconButton(
                 icon: const Icon(Icons.delete),
