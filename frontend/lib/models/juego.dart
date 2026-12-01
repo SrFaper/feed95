@@ -1,39 +1,28 @@
 class Juego {
   final int id;
 
-  // ── Nombre ──
   final String nombreOrig;
   final String? nombreOverride;
-
-  // ── Descripción ──
   final String descripcionOrig;
   final String? descripcionOverride;
-
-  // ── Géneros ──
   final String generosOrig;
   final String? generosOverride;
 
-  // ── Imagen detalle (horizontal/banner) ──
   final String imagenOrig;
   final String? imagenOrigLocal;
   final String? imagenOverride;
   final String? imagenOverrideLocal;
-  final double imagenCropX;
-  final double imagenCropY;
-  final double imagenCropW;
-  final double imagenCropH;
+  final double imagenCropX, imagenCropY, imagenCropW, imagenCropH;
 
-  // ── Imagen grid (vertical/portada) ──
   final String imagenGridOrig;
   final String? imagenGridOrigLocal;
   final String? imagenGridOverride;
   final String? imagenGridOverrideLocal;
-  final double imagenGridCropX;
-  final double imagenGridCropY;
-  final double imagenGridCropW;
-  final double imagenGridCropH;
+  final double imagenGridCropX,
+      imagenGridCropY,
+      imagenGridCropW,
+      imagenGridCropH;
 
-  // ── Resto de campos ──
   final String imagenesExtra;
   final String version;
   final int calificacion;
@@ -42,11 +31,17 @@ class Juego {
   final String? rutaEjecutable;
   final int catalogo; // 0 = principal, 1 = secundario
   final int posicion;
-
-  // ── Categorías múltiples (IDs) ──
-  // Pobladas por ApiService.obtenerJuegos via JOIN con juego_categorias.
-  // No se persisten en este objeto directamente: la fuente de verdad es la BD.
   final List<int> categorias;
+
+  // ── Nuevos (DB v14) ──
+  final int tiempoJugado; // segundos
+  final DateTime? ultimaSesion;
+  final DateTime? fechaAgregado;
+  final DateTime? fechaInicio;
+  final DateTime? fechaFin;
+  final String plataforma;
+  final String notas;
+  final int? steamAppId;
 
   Juego({
     required this.id,
@@ -81,9 +76,21 @@ class Juego {
     this.catalogo = 0,
     this.posicion = 0,
     this.categorias = const [],
+    this.tiempoJugado = 0,
+    this.ultimaSesion,
+    this.fechaAgregado,
+    this.fechaInicio,
+    this.fechaFin,
+    this.plataforma = 'PC',
+    this.notas = '',
+    this.steamAppId,
   });
 
+  static DateTime? _fecha(dynamic v) =>
+      (v is String && v.isNotEmpty) ? DateTime.tryParse(v) : null;
+
   factory Juego.fromJson(Map<String, dynamic> json, {List<int>? categorias}) {
+    double d(String k, double def) => (json[k] as num?)?.toDouble() ?? def;
     return Juego(
       id: int.parse(json['id'].toString()),
       nombreOrig: json['nombre_orig'] ?? '',
@@ -96,32 +103,39 @@ class Juego {
       imagenOrigLocal: json['imagen_orig_local'] as String?,
       imagenOverride: json['imagen_override'] as String?,
       imagenOverrideLocal: json['imagen_override_local'] as String?,
-      imagenCropX: (json['imagen_crop_x'] as num?)?.toDouble() ?? 0,
-      imagenCropY: (json['imagen_crop_y'] as num?)?.toDouble() ?? 0,
-      imagenCropW: (json['imagen_crop_w'] as num?)?.toDouble() ?? 1,
-      imagenCropH: (json['imagen_crop_h'] as num?)?.toDouble() ?? 1,
+      imagenCropX: d('imagen_crop_x', 0),
+      imagenCropY: d('imagen_crop_y', 0),
+      imagenCropW: d('imagen_crop_w', 1),
+      imagenCropH: d('imagen_crop_h', 1),
       imagenGridOrig: json['imagen_grid_orig'] ?? '',
       imagenGridOrigLocal: json['imagen_grid_orig_local'] as String?,
       imagenGridOverride: json['imagen_grid_override'] as String?,
       imagenGridOverrideLocal: json['imagen_grid_override_local'] as String?,
-      imagenGridCropX: (json['imagen_grid_crop_x'] as num?)?.toDouble() ?? 0,
-      imagenGridCropY: (json['imagen_grid_crop_y'] as num?)?.toDouble() ?? 0,
-      imagenGridCropW: (json['imagen_grid_crop_w'] as num?)?.toDouble() ?? 1,
-      imagenGridCropH: (json['imagen_grid_crop_h'] as num?)?.toDouble() ?? 1,
+      imagenGridCropX: d('imagen_grid_crop_x', 0),
+      imagenGridCropY: d('imagen_grid_crop_y', 0),
+      imagenGridCropW: d('imagen_grid_crop_w', 1),
+      imagenGridCropH: d('imagen_grid_crop_h', 1),
       imagenesExtra: json['imagenes_extra'] ?? '',
       version: json['version'] ?? '',
-      calificacion: int.parse(json['calificacion'].toString()),
+      calificacion: int.tryParse(json['calificacion'].toString()) ?? 0,
       estado: json['estado'] ?? '',
       usuarioId: int.parse(json['usuario_id'].toString()),
       rutaEjecutable: json['ruta_ejecutable'] as String?,
       catalogo: json['catalogo'] as int? ?? 0,
       posicion: json['posicion'] as int? ?? 0,
       categorias: categorias ?? const [],
+      tiempoJugado: json['tiempo_jugado'] as int? ?? 0,
+      ultimaSesion: _fecha(json['ultima_sesion']),
+      fechaAgregado: _fecha(json['fecha_agregado']),
+      fechaInicio: _fecha(json['fecha_inicio']),
+      fechaFin: _fecha(json['fecha_fin']),
+      plataforma: (json['plataforma'] as String?) ?? 'PC',
+      notas: (json['notas'] as String?) ?? '',
+      steamAppId: json['steam_appid'] as int?,
     );
   }
 
   // ── Getters resueltos ──
-
   bool get tieneNombreOverride =>
       nombreOverride != null && nombreOverride!.isNotEmpty;
   String get nombre => tieneNombreOverride ? nombreOverride! : nombreOrig;
@@ -138,7 +152,6 @@ class Juego {
   bool get tieneImagenOverride =>
       (imagenOverrideLocal != null && imagenOverrideLocal!.isNotEmpty) ||
       (imagenOverride != null && imagenOverride!.isNotEmpty);
-
   String? get imagenLocal =>
       tieneImagenOverride ? imagenOverrideLocal : imagenOrigLocal;
   String get imagen =>
@@ -148,7 +161,6 @@ class Juego {
       (imagenGridOverrideLocal != null &&
           imagenGridOverrideLocal!.isNotEmpty) ||
       (imagenGridOverride != null && imagenGridOverride!.isNotEmpty);
-
   String? get imagenGridLocal =>
       tieneImagenGridOverride ? imagenGridOverrideLocal : imagenGridOrigLocal;
   String get imagenGrid => tieneImagenGridOverride
@@ -165,4 +177,12 @@ class Juego {
       .map((u) => u.trim())
       .where((u) => u.isNotEmpty)
       .toList();
+
+  /// "12 h 30 min", "45 min" o "" si no hay tiempo registrado.
+  String get tiempoJugadoTexto {
+    if (tiempoJugado < 60) return '';
+    final h = tiempoJugado ~/ 3600;
+    final m = (tiempoJugado % 3600) ~/ 60;
+    return h > 0 ? '$h h $m min' : '$m min';
+  }
 }

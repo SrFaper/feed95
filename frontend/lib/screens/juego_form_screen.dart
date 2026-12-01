@@ -19,6 +19,7 @@ import 'f95_config_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'igdb_config_screen.dart';
 import 'package:frontend/l10n/app_localizations.dart';
+import '../main.dart';
 
 //import '../widgets/imagen_ajustada.dart';
 
@@ -1234,12 +1235,13 @@ class _JuegoFormScreenState extends State<JuegoFormScreen> {
   }
 
   Widget _bloqueOpcionesGuardado(AppLocalizations l10n) {
+    final sup = Theme.of(context).extension<SuperficiesFeed95>()!;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFF111111),
+        color: sup.superficieElevada,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFF2A2A2A)),
+        border: Border.all(color: sup.superficieElevadaBorde),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

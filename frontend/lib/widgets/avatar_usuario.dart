@@ -42,7 +42,7 @@ class AvatarUsuario extends StatelessWidget {
       ),
       child: Center(
         child: Text(
-          usuario.nombre[0].toUpperCase(),
+          usuario.nombre.isEmpty ? '?' : usuario.nombre[0].toUpperCase(),
           style: TextStyle(
             fontSize: size * 0.42,
             color: Colors.white,

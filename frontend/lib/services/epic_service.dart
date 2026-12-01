@@ -37,36 +37,36 @@ class EpicDetalle {
 class EpicService {
   static Future<List<EpicResultado>> buscar(String query) async {
     try {
-      final queryLimpia = query.replaceAll('"', ''); // ← agrega esto
-      final searchUri = Uri.parse('https://store.epicgames.com/graphql');
-      final graphqlQuery =
-          '''
-    {
-      Catalog {
-        searchStore(
-          keywords: "$queryLimpia"
-          count: 10
-          category: "games/edition/base"
-        ) {
-          elements {
-            id
-            namespace
-            title
-            keyImages {
-              type
-              url
+      const consulta = r'''
+        query($kw: String!) {
+          Catalog {
+            searchStore(
+              keywords: $kw
+              count: 10
+              category: "games/edition/base"
+            ) {
+              elements {
+                id
+                namespace
+                title
+                keyImages {
+                  type
+                  url
+                }
+              }
             }
           }
         }
-      }
-    }
-    ''';
+      ''';
 
       final response = await http
           .post(
-            searchUri,
+            Uri.parse('https://store.epicgames.com/graphql'),
             headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({'query': graphqlQuery}),
+            body: jsonEncode({
+              'query': consulta,
+              'variables': {'kw': query},
+            }),
           )
           .timeout(const Duration(seconds: 8));
 
@@ -102,44 +102,41 @@ class EpicService {
     String namespace,
   ) async {
     try {
-      final uri = Uri.parse('https://store.epicgames.com/graphql');
-
-      final graphqlQuery =
-          '''
-    {
-      Catalog {
-        catalogOffer(
-          namespace: "$namespace"
-          id: "$id"
-        ) {
-          title
-          description
-          keyImages {
-            type
-            url
-          }
-          categories {
-            path
-          }
-          tags {
-            name
-          }
-          catalogNs {
-            mappings(pageType: "productHome") {
-              pageSlug
-              pageType
+      const consulta = r'''
+        query($ns: String!, $id: String!) {
+          Catalog {
+            catalogOffer(namespace: $ns, id: $id) {
+              title
+              description
+              keyImages {
+                type
+                url
+              }
+              categories {
+                path
+              }
+              tags {
+                name
+              }
+              catalogNs {
+                mappings(pageType: "productHome") {
+                  pageSlug
+                  pageType
+                }
+              }
             }
           }
         }
-      }
-    }
-    ''';
+      ''';
 
       final response = await http
           .post(
-            uri,
+            Uri.parse('https://store.epicgames.com/graphql'),
             headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({'query': graphqlQuery}),
+            body: jsonEncode({
+              'query': consulta,
+              'variables': {'ns': namespace, 'id': id},
+            }),
           )
           .timeout(const Duration(seconds: 8));
 
@@ -150,9 +147,16 @@ class EpicService {
       if (offer == null) return null;
       final images = offer['keyImages'] as List? ?? [];
       final mappings = offer['catalogNs']?['mappings'] as List? ?? [];
+      const ruido = {
+        'windows',
+        'mac os',
+        'single player',
+        'multiplayer',
+        'co-op',
+      };
       final tags = (offer['tags'] as List? ?? [])
           .map((t) => t['name'] as String? ?? '')
-          .where((t) => t.isNotEmpty)
+          .where((t) => t.isNotEmpty && !ruido.contains(t.toLowerCase()))
           .take(5)
           .join(', ');
       final descripcionRaw = offer['description'] as String? ?? '';

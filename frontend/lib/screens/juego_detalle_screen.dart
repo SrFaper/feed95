@@ -94,6 +94,7 @@ class _JuegoDetalleScreenState extends State<JuegoDetalleScreen> {
   Future<void> _ejecutar() async {
     final l10n = AppLocalizations.of(context)!;
     if (juego.rutaEjecutable == null || juego.rutaEjecutable!.isEmpty) return;
+    final inicio = DateTime.now();
     try {
       await Process.run(juego.rutaEjecutable!, [], runInShell: true);
     } catch (e) {
@@ -101,6 +102,13 @@ class _JuegoDetalleScreenState extends State<JuegoDetalleScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.juegoDetalleErrorEjecutable(e.toString()))),
       );
+      return;
+    }
+    final seg = DateTime.now().difference(inicio).inSeconds;
+    if (seg >= 60) {
+      await ApiService.registrarSesion(id: juego.id, segundos: seg);
+      final actualizado = await ApiService.obtenerJuegoPorId(juego.id);
+      if (actualizado != null && mounted) setState(() => juego = actualizado);
     }
   }
 
@@ -225,12 +233,6 @@ class _JuegoDetalleScreenState extends State<JuegoDetalleScreen> {
                           icon: const Icon(Icons.play_arrow, size: 18),
                           label: Text(l10n.juegoDetalleJugar),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color.fromARGB(
-                              255,
-                              255,
-                              54,
-                              71,
-                            ),
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 16,
@@ -276,6 +278,25 @@ class _JuegoDetalleScreenState extends State<JuegoDetalleScreen> {
                             const SizedBox(width: 4),
                             Text(
                               '${juego.calificacion}/10',
+                              style: const TextStyle(
+                                color: Colors.grey,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
+                      if (juego.tiempoJugadoTexto.isNotEmpty)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.timer_outlined,
+                              size: 14,
+                              color: Colors.grey,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              juego.tiempoJugadoTexto,
                               style: const TextStyle(
                                 color: Colors.grey,
                                 fontSize: 13,

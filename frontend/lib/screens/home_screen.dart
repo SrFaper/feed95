@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/usuario.dart';
 import '../services/api_service.dart';
+import '../services/backup_service.dart';
 import '../main.dart';
 import '../widgets/avatar_usuario.dart';
 import 'juegos_screen.dart';
@@ -74,7 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _exportarBackup() async {
     final l10n = AppLocalizations.of(context)!;
     try {
-      final json = await ApiService.exportarBackup();
+      final json = await BackupService.exportar();
       if (kIsWeb) {
         if (!mounted) return;
         ScaffoldMessenger.of(
@@ -172,7 +173,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (confirmar != true) return;
       final archivo = File(result.files.single.path!);
       final contenido = await archivo.readAsString();
-      final respuesta = await ApiService.importarBackup(contenido);
+      final respuesta = await BackupService.importar(contenido);
       if (!mounted) return;
       final String mensaje;
       if (respuesta['messageKey'] == 'apiBackupRestaurado') {
