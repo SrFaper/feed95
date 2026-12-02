@@ -110,7 +110,9 @@ class BackupService {
       final archivos =
           (backup['archivos'] as Map?)?.cast<String, dynamic>() ?? {};
 
-      final dirCovers = await ImageCacheService.coversDir();
+      Directory? dirCoversCache;
+      Future<Directory> dirCovers() async =>
+          dirCoversCache ??= await ImageCacheService.coversDir();
       final restauradas = <String, String?>{};
 
       // Si el archivo viene embebido y no existe ya en esa ruta, se escribe
@@ -123,7 +125,7 @@ class BackupService {
         if (b64 is String && !await File(ruta).exists()) {
           final nombre =
               '${prefijo}_${DateTime.now().microsecondsSinceEpoch}_${restauradas.length}${p.extension(ruta)}';
-          final f = File(p.join(dirCovers.path, nombre));
+          final f = File(p.join((await dirCovers()).path, nombre));
           await f.writeAsBytes(base64Decode(b64));
           escritos.add(f);
           resultado = f.path;
